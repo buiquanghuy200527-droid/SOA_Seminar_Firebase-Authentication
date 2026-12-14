@@ -42,5 +42,11 @@ export const GITHUB_TEAM_MAP = {
   lecturers: "lecturer",
 };
 
+/**
+ * Địa chỉ backend Express (thư mục backend/) để demo "token bảo vệ API".
+ * Để "" thì ẩn khung "Gọi backend". Chạy backend: cd backend && npm install && npm start.
+ */
+export const BACKEND_URL = "http://localhost:3000";
+
 /** Số ghi chú mới nhất hiển thị trên trang. */
 export const NOTES_LIMIT = 50;

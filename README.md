@@ -7,13 +7,39 @@
 - **Phân quyền** (*bạn được làm gì?*) — Firestore Security Rules chạy trên server quyết định ai
   được đọc, ai được ghi.
 
-Không có bước build: mã nguồn là ES module chạy thẳng trên trình duyệt.
+Ngoài ra có một **backend Express** nhỏ (`backend/`) nhận ID Token và xác minh bằng Firebase Admin SDK,
+để minh hoạ 200 / 401 / 403 như một hệ thống SOA có service riêng.
+
+Không có bước build: mã nguồn web là ES module chạy thẳng trên trình duyệt.
+
+```mermaid
+flowchart LR
+  B["Trình duyệt<br/>Firebase Web SDK"] -- "1. Đăng nhập" --> F["Firebase Auth"]
+  F -- "2. ID Token (JWT)" --> B
+  B -- "3. Bearer token" --> N["backend/ (Express)<br/>verifyIdToken() + vai trò"]
+  N -. "public key" .-> K["Google"]
+  B -- "3'. SDK gắn token" --> S["Firestore<br/>Security Rules"]
+```
+
+## Chạy nhanh
+
+```bash
+# Terminal 1 — web (http://localhost:8000)
+cd app && python3 -m http.server 8000
+
+# Terminal 2 — backend (http://localhost:3000, tuỳ chọn nhưng cần cho khung "Gọi backend")
+cd backend && npm install && npm start
+```
+
+Project Firebase đã điền sẵn trong `app/js/config.js`. Kiểm thử backend: `cd backend && npm test` (12 test, không cần mạng).
 
 | Nộp kèm | Nội dung |
 |---|---|
-| `app/` | Mã nguồn ứng dụng — thư mục duy nhất cần deploy |
-| `firestore.rules` | Toàn bộ logic phân quyền phía server |
+| `app/` | Mã nguồn web — thư mục duy nhất cần deploy |
+| `backend/` | Backend Express xác minh token (Admin SDK), test, Postman, script curl |
+| `firestore.rules` | Toàn bộ logic phân quyền phía server (dữ liệu) |
 | `Firebase_Authentication_Seminar.pptx` | Bộ slide (16 slide) |
+| `docs/HUONG_DAN_QUAY_VIDEO.md` | Kịch bản quay video hướng dẫn và demo |
 | `README.md` | Tài liệu này |
 
 ---
@@ -178,9 +204,20 @@ app/
     auth-ui.js                đăng ký, đăng nhập, xác minh email, gộp tài khoản GitHub
     notes.js                  danh sách ghi chú trên Firestore
     jwt.js                    xem / gửi / sửa ID Token
+    api.js                    khung "Gọi backend": gọi backend/ bằng ID Token (200 / 401 / 403)
     idp-card.js               thẻ "nhà cung cấp danh tính khai gì về bạn"
     app.js                    điểm vào: nối các module, hàm render()
 firestore.rules               dán vào Firebase Console, không deploy cùng app
+backend/
+  server.js                   khởi động Express, nối Admin SDK
+  src/app.js                  các route: /api/public, /protected, /me, /student-only, /lecturer-only
+  src/auth.js                 verifyToken (401) + requireRole (403)
+  src/roles.js                xét vai trò — cùng thứ tự với firestore.rules
+  src/config.js               cổng, projectId, CORS, tên miền trường
+  test/api.test.js            12 test tự động (npm test)
+  postman/                    collection Postman (200 / 401 / 403)
+  test-api.sh                 thử nhanh bằng curl
+docs/HUONG_DAN_QUAY_VIDEO.md  kịch bản quay video
 ```
 
 `app.js` là điểm vào duy nhất và sở hữu `render()`; nó đăng ký hàm này vào `state.js`, các module
@@ -292,7 +329,60 @@ Chạy lại từ đầu: Authentication → **Users** → xoá tài khoản đ�
 
 ---
 
-## 6. Lỗi thường gặp
+## 6. Backend Express — token bảo vệ API
+
+Phần Firestore ở trên đã bảo vệ **dữ liệu**. Backend này bảo vệ **API của một service riêng**, đúng
+sơ đồ ở slide 8: client gửi `Authorization: Bearer <ID Token>`, backend chạy `verifyIdToken()`.
+
+**Chạy:** `cd backend && npm install && npm start` → http://localhost:3000. Cần Node 22 trở lên.
+Xác minh token chỉ cần `projectId` (đã có mặc định), **không cần** service account key.
+
+| Route | Điều kiện | Trả về |
+|---|---|---|
+| `GET /api/public` | không | 200 |
+| `GET /api/protected`, `/api/me` | token hợp lệ | 200 — thiếu / sai / hết hạn / bị sửa → **401** |
+| `GET /api/student-only` | vai trò sinh viên | 200 — vai trò khác → **403** |
+| `GET /api/lecturer-only` | vai trò giảng viên | 200 — vai trò khác → **403** |
+| `GET /api/health` | không | cho biết backend có đọc được allowlist không |
+
+**Vai trò** xét cùng thứ tự với `firestore.rules`: allowlist → tên miền trường → chế độ demo, và chỉ khi
+email đã xác minh (hoặc đăng nhập Google). GitHub không được tin thêm, như trong Rules.
+
+**Allowlist ở backend (tuỳ chọn):** đọc allowlist cần quyền Admin. Tải service account key từ
+Firebase Console (Project settings → Service accounts), đặt tên `backend/serviceAccountKey.json`
+(đã nằm trong `.gitignore`, **không commit**) rồi chạy lại. Nếu không có key, backend bỏ qua allowlist
+và chỉ xét tên miền / danh sách demo — dòng khởi động và `/api/health` đều báo rõ điều này.
+
+**CORS:** mặc định cho `http://localhost:8000`. Deploy web ở địa chỉ khác thì đặt `ALLOWED_ORIGINS`
+(xem `backend/.env.example`) và đổi `BACKEND_URL` trong `app/js/config.js`. Để `BACKEND_URL = ""` thì khung
+"Gọi backend" bị ẩn.
+
+### Kiểm thử backend
+
+| Cách | Lệnh |
+|---|---|
+| Test tự động (12 test) | `cd backend && npm test` |
+| Postman | import `backend/postman/Firebase-Auth-Seminar.postman_collection.json`, dán token vào `studentToken` / `lecturerToken` |
+| curl | `STUDENT_TOKEN=... LECTURER_TOKEN=... ./test-api.sh` |
+| Trên giao diện | khung **Gọi backend** (bảng dưới) |
+
+| Bấm nút | Phải thấy |
+|---|---|
+| Công khai (không token) | 200 |
+| Cần token — không gửi | **401** thiếu header |
+| Cần token — gửi token thật | 200, có `user.role` và `roleSource` |
+| Gửi token đã sửa | **401** `auth/invalid-id-token` |
+| Chỉ sinh viên (đang là sinh viên) | 200 |
+| Chỉ giảng viên (đang là sinh viên) | **403**, `yourRole: student` |
+
+Lấy token cho Postman / curl: đăng nhập app → **Xem token** → copy chuỗi ở khung trên cùng (token sống 1 giờ).
+
+**Giới hạn:** `verifyIdToken()` không biết token đã bị thu hồi sau khi phát; muốn chặn ngay phải dùng
+`revokeRefreshTokens()` kèm `checkRevoked`. Backend cũng chưa lưu dữ liệu gì — chỉ minh hoạ xác thực và vai trò.
+
+---
+
+## 7. Lỗi thường gặp
 
 | Hiện tượng | Nguyên nhân & cách sửa |
 |---|---|
@@ -307,3 +397,6 @@ Chạy lại từ đầu: Authentication → **Users** → xoá tài khoản đ�
 | Đăng nhập đúng nhưng `permission-denied` | Email chưa xác minh, hoặc Rules chưa Publish (Bước 6) |
 | Email trong allowlist vẫn hiện màn chọn vai trò | Document ID phải là email viết thường, không thừa dấu cách; rồi F5 |
 | Không hiện màn chọn vai trò với Gmail cá nhân | Gmail đó là email quản trị demo — dùng Gmail khác |
+| Khung "Gọi backend": *Không gọi được backend* | Backend chưa chạy (`cd backend && npm start`), hoặc `BACKEND_URL` / `ALLOWED_ORIGINS` sai |
+| Backend trả 401 dù đã đăng nhập | Token hết hạn (sống 1 giờ) — bấm **Xem token** lấy lại; hoặc `FIREBASE_PROJECT_ID` khác project của web |
+| Backend không thấy vai trò từ allowlist | Chưa đặt `backend/serviceAccountKey.json` — xem `/api/health` (`allowlist: false`) |

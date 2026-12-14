@@ -119,6 +119,28 @@
       </div>
     </div>
 
+    <!-- ===== Gọi backend Express: token bảo vệ API (200 / 401 / 403) ===== -->
+    <div id="api-card" class="card hidden">
+      <h2>Gọi backend (Express + Admin SDK)</h2>
+      <p class="muted">
+        Backend riêng nhận ID Token ở header <code>Authorization: Bearer</code> và chạy
+        <code>verifyIdToken()</code>. Không token hoặc token sai → <b>401</b>; đúng token nhưng sai
+        vai trò → <b>403</b>.
+      </p>
+      <div class="row">
+        <button class="btn" data-api="/api/public" data-token="none">Công khai (không token)</button>
+        <button class="btn" data-api="/api/protected" data-token="none">Cần token — không gửi</button>
+        <button class="btn primary" data-api="/api/protected">Cần token — gửi token thật</button>
+        <button class="btn danger" data-api="/api/protected" data-token="tampered">Gửi token đã sửa</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-api="/api/student-only">Chỉ sinh viên</button>
+        <button class="btn" data-api="/api/lecturer-only">Chỉ giảng viên</button>
+        <button class="btn ghost" data-api="/api/me">Backend thấy tôi là ai</button>
+      </div>
+      <div id="api-out" class="hidden"><h3>Phản hồi từ backend</h3><pre id="api-res"></pre></div>
+    </div>
+
     <!-- ===== Claim do nhà cung cấp danh tính khai (chỉ hiển thị, KHÔNG dùng để cấp quyền) ===== -->
     <div id="idp-card" class="card hidden">
       <h2>Nhà cung cấp danh tính khai gì về bạn?</h2>

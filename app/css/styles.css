@@ -62,3 +62,4 @@ pre.ok-box { background:var(--ok-bg); border-color:#a7dcc2; } pre.err-box { back
 /* gỡ từ thuộc tính style= nội tuyến trong index.html */
 .muted.hint { font-size:13px; margin-top:10px; }
 #demo-msg { margin:0; }
+#api-card{margin-bottom:16px}

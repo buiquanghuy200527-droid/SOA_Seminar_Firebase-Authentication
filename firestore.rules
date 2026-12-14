@@ -58,7 +58,7 @@ service cloud.firestore {
 
     /* ---------- Tầng 3: chế độ demo ---------- */
 
-    // Giảng viên mô phỏng cho buổi demo. Đổi ở đây thì sửa y hệt DEMO_LECTURER_EMAILS trong index.html.
+    // Giảng viên mô phỏng cho buổi demo. Đổi ở đây thì sửa y hệt DEMO_LECTURER_EMAILS trong app/js/config.js.
     function demoLecturerEmails() { return ['buiquanghuy200527@gmail.com']; }
     function isDemoLecturer() { return email() in demoLecturerEmails(); }
 

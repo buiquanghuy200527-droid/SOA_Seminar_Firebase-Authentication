@@ -13,6 +13,7 @@ import {
 import { initAuthUI, selectTab } from "./auth-ui.js";
 import { initNotesUI, listenNotes, stopListeningNotes } from "./notes.js";
 import { initJwtUI } from "./jwt.js";
+import { initApiUI } from "./api.js";
 import { renderIdpCard } from "./idp-card.js";
 
 /** Tên provider hiển thị cho người dùng. */
@@ -56,6 +57,7 @@ async function render(user) {
   $("btn-logout").classList.toggle("hidden", !loggedIn);
   $("jwt-out").classList.add("hidden");
   $("server-out").classList.add("hidden");
+  $("api-out").classList.add("hidden");
   $("idp-card").classList.add("hidden");
   stopListeningNotes();
 
@@ -143,4 +145,5 @@ setRenderer(render);
 initAuthUI();
 initNotesUI();
 initJwtUI();
+initApiUI();
 onAuthStateChanged(auth, (user) => render(user));

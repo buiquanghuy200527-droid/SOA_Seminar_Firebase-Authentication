@@ -1,0 +1,17 @@
+{
+  "name": "firebase-auth-seminar-backend",
+  "version": "1.0.0",
+  "description": "Backend Express xác minh Firebase ID Token bằng Admin SDK (Seminar SOA, Nhóm 12)",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  }
+}

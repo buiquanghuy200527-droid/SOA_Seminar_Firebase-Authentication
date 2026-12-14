@@ -30,12 +30,6 @@ export const OAUTH_PROVIDERS = {
   },
 };
 
-/**
- * Hỏi GitHub API xem người đăng nhập thuộc team nào trong GITHUB_ORG.
- * Trả về [] nếu chưa khai báo tổ chức, thiếu scope, tổ chức bật
- * third-party restrictions, hoặc mất mạng — mọi trường hợp đều không phải lỗi
- * chặn luồng đăng nhập.
- */
 if (!GITHUB_ORG) {
   console.warn(
     "[config] GITHUB_ORG đang rỗng — phần 'tổ chức khai vai trò' (Pha C của demo) bị tắt. " +
@@ -43,6 +37,12 @@ if (!GITHUB_ORG) {
   );
 }
 
+/**
+ * Hỏi GitHub API xem người đăng nhập thuộc team nào trong GITHUB_ORG.
+ * Trả về [] nếu chưa khai báo tổ chức, thiếu scope, tổ chức bật
+ * third-party restrictions, hoặc mất mạng — mọi trường hợp đều không phải lỗi
+ * chặn luồng đăng nhập.
+ */
 export async function fetchGithubTeams(accessToken) {
   if (!accessToken || !GITHUB_ORG) return [];
   try {
