@@ -1,5 +1,7 @@
 # Firebase Authentication — Xác thực và phân quyền (Nhóm 12)
 
+**Video trình bày:** https://youtu.be/_8XvQDWL7ZY
+
 Ứng dụng web "Bảng ghi chú môn học" minh hoạ hai việc tách biệt:
 
 - **Xác thực** (*bạn là ai?*) — ba cách đăng nhập: Email/Password, Google, GitHub, do Firebase
